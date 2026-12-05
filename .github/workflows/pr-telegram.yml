@@ -1,0 +1,73 @@
+# Aviso por Telegram cuando alguien abre un PR en este repo: quién, de qué rama a cuál, a qué hora.
+# Requiere los secrets TELEGRAM_BOT_TOKEN y TELEGRAM_CHAT_ID (de la organización o del repo).
+# Opcional: variables TELEGRAM_TZ (zona horaria, por defecto America/Mexico_City) y APP_NAME (nombre en el aviso).
+# Para probar: Actions -> "Aviso de PR por Telegram" -> Run workflow.
+name: Aviso de PR por Telegram
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  telegram:
+    # Los borradores avisan hasta que se marcan "Ready for review".
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    # Un problema con Telegram nunca debe marcar error ni detener nada.
+    continue-on-error: true
+    steps:
+      - name: Enviar aviso
+        env:
+          TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TZ_NAME: ${{ vars.TELEGRAM_TZ || 'America/Mexico_City' }}
+          APP: ${{ vars.APP_NAME || 'Plataforma de Investigaciones' }}
+          EVENT: ${{ github.event_name }}
+          ACTION: ${{ github.event.action }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          TITLE: ${{ github.event.pull_request.title }}
+          AUTHOR: ${{ github.event.pull_request.user.login || github.actor }}
+          HEAD: ${{ github.event.pull_request.head.ref }}
+          BASE: ${{ github.event.pull_request.base.ref }}
+          URL: ${{ github.event.pull_request.html_url }}
+        run: |
+          if [ -z "$TOKEN" ] || [ -z "$CHAT_ID" ]; then
+            echo "::warning::Faltan los secrets TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID; no se envió aviso."
+            exit 0
+          fi
+          esc() { printf '%s' "$1" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'; }
+          WHEN=$(TZ="$TZ_NAME" date '+%d/%m/%Y %H:%M')
+          case "$ACTION" in
+            reopened) HEADER="🔁 PR reabierto" ;;
+            ready_for_review) HEADER="👀 PR listo para revisión" ;;
+            *) HEADER="🔔 Nuevo PR" ;;
+          esac
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            TEXT="✅ <b>Prueba de avisos · $(esc "$APP")</b>
+          Repo: $(esc "$REPO")
+          Lanzado por: @$(esc "$AUTHOR")
+          Hora: $WHEN ($TZ_NAME)"
+          else
+            TEXT="$HEADER · <b>$(esc "$APP")</b>
+          <b>#$NUMBER</b> $(esc "$TITLE")
+          👤 Quién: @$(esc "$AUTHOR")
+          📦 Repo: $(esc "$REPO")
+          🔀 De → a: <code>$(esc "$HEAD")</code> → <code>$(esc "$BASE")</code>
+          🕒 Hora: $WHEN ($TZ_NAME)
+          🔗 $URL"
+          fi
+          TEXT=$(printf '%s' "$TEXT" | sed 's/^          //')
+          jq -n --arg chat "$CHAT_ID" --arg text "$TEXT" \
+            '{chat_id: $chat, text: $text, parse_mode: "HTML", disable_web_page_preview: true}' > body.json
+          code=$(curl -sS --max-time 15 -o resp.json -w '%{http_code}' -H 'Content-Type: application/json' \
+            -d @body.json "https://api.telegram.org/bot${TOKEN}/sendMessage" || echo "000")
+          if [ "$code" != "200" ]; then
+            echo "::warning::No se pudo enviar el aviso (Telegram respondió $code: $(jq -r '.description // .' resp.json 2>/dev/null))"
+            exit 0
+          fi
+          echo "Aviso enviado."

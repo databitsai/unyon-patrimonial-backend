@@ -1,0 +1,117 @@
+name: Deploy to Cloud Run
+
+# Un solo ambiente: dev. Cada push a develop construye la imagen y la despliega.
+on:
+  push:
+    branches:
+      - develop
+  workflow_dispatch:
+
+env:
+  PROJECT_ID: unyon-patrimonial-backend
+  REGION: us-central1
+  SERVICE: unyon-patrimonial-backend
+  RUNTIME_SA: patrimonial-backend-sa@unyon-patrimonial-backend.iam.gserviceaccount.com
+  GCS_BUCKET: unyon-patrimonial-cases-files-dev
+  IMAGE: us-central1-docker.pkg.dev/unyon-patrimonial-backend/unyon-patrimonial-backend/unyon-patrimonial-backend
+  # Cloud Run: min-instances=1 evita cold starts; cpu-boost acelera el arranque;
+  # no-cpu-throttling mantiene CPU para las tareas de IA en segundo plano (costo fijo por instancia).
+  CR_CPU: "1"
+  CR_MEMORY: 1Gi
+  CR_MIN_INSTANCES: "1"
+  CR_MAX_INSTANCES: "10"
+  CR_CONCURRENCY: "80"
+
+# Configuración del repo (Settings → Secrets and variables → Actions):
+#   Secret   GCP_SA_KEY_DEV          llave JSON de github-deployer@unyon-patrimonial-backend
+#   Variable APP_NAME                nombre visible de la plataforma
+#   Variable APP_CORS_ORIGINS        URL(s) del frontend en Vercel, separadas por coma
+#   Variable APP_OCR_URL             servicio de OCR (vacío = deshabilitado)
+#   Variable APP_OCR_HANDWRITE_URL   OCR de manuscritos (vacío = simulación)
+#   Variable APP_CORE_UNYON_API_URL  CORE-UNYON (vacío = deshabilitado)
+# Los secretos APP_* se leen de Secret Manager del proyecto (mismo nombre que la variable).
+
+concurrency:
+  group: deploy-dev
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build & Deploy (dev)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY_DEV }}
+
+      - name: Set up gcloud
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Configure Docker for Artifact Registry
+        run: gcloud auth configure-docker ${{ env.REGION }}-docker.pkg.dev --quiet
+
+      - name: Build Docker image
+        run: |
+          docker build \
+            --tag "${{ env.IMAGE }}:${{ github.sha }}" \
+            --tag "${{ env.IMAGE }}:latest" \
+            .
+
+      - name: Push Docker image
+        run: |
+          docker push "${{ env.IMAGE }}:${{ github.sha }}"
+          docker push "${{ env.IMAGE }}:latest"
+
+      - name: Deploy to Cloud Run
+        uses: google-github-actions/deploy-cloudrun@v2
+        with:
+          service: ${{ env.SERVICE }}
+          region: ${{ env.REGION }}
+          project_id: ${{ env.PROJECT_ID }}
+          image: ${{ env.IMAGE }}:${{ github.sha }}
+          # Secret Manager (todos deben tener al menos una versión).
+          secrets: |
+            APP_SUPABASE_URL=APP_SUPABASE_URL:latest
+            APP_SUPABASE_KEY=APP_SUPABASE_KEY:latest
+            APP_SUPABASE_SERVICE_ROLE_KEY=APP_SUPABASE_SERVICE_ROLE_KEY:latest
+            APP_REDIS_URL=APP_REDIS_URL:latest
+            APP_ANTHROPIC_API_KEY=APP_ANTHROPIC_API_KEY:latest
+            APP_OPENAI_API_KEY=APP_OPENAI_API_KEY:latest
+            APP_OCR_API_KEY=APP_OCR_API_KEY:latest
+            APP_OCR_HANDWRITE_API_KEY=APP_OCR_HANDWRITE_API_KEY:latest
+            APP_CORE_UNYON_API_KEY=APP_CORE_UNYON_API_KEY:latest
+          env_vars: |
+            APP_ENV=development
+            APP_NAME=${{ vars.APP_NAME || 'Plataforma de Investigaciones' }}
+            APP_CORS_ORIGINS=${{ vars.APP_CORS_ORIGINS }}
+            APP_GCP_PROJECT_ID=${{ env.PROJECT_ID }}
+            APP_GCS_BUCKET_CASES_FILES=${{ env.GCS_BUCKET }}
+            APP_GCS_SIGNER_SERVICE_ACCOUNT=${{ env.RUNTIME_SA }}
+            APP_GCS_SIGNED_URL_TTL_SECONDS=900
+            APP_OCR_URL=${{ vars.APP_OCR_URL }}
+            APP_OCR_HANDWRITE_URL=${{ vars.APP_OCR_HANDWRITE_URL }}
+            APP_CORE_UNYON_API_URL=${{ vars.APP_CORE_UNYON_API_URL }}
+            APP_CORE_UNYON_APP_KEY=patrimonial
+            APP_CORE_UNYON_PROMPTS_ENABLED=${{ vars.APP_CORE_UNYON_API_URL != '' }}
+            APP_CORE_UNYON_RAG_ENABLED=false
+          flags: >-
+            --service-account=${{ env.RUNTIME_SA }}
+            --allow-unauthenticated
+            --cpu=${{ env.CR_CPU }}
+            --memory=${{ env.CR_MEMORY }}
+            --min-instances=${{ env.CR_MIN_INSTANCES }}
+            --max-instances=${{ env.CR_MAX_INSTANCES }}
+            --concurrency=${{ env.CR_CONCURRENCY }}
+            --cpu-boost
+            --no-cpu-throttling
+
+      - name: Show service URL
+        run: |
+          gcloud run services describe ${{ env.SERVICE }} --region ${{ env.REGION }} --project ${{ env.PROJECT_ID }} --format="value(status.url)"
