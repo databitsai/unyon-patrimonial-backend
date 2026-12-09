@@ -11,13 +11,16 @@ router = APIRouter(tags=["health"])
 
 @router.get("/health")
 def health(db: Client = Depends(get_db)) -> dict:
-    result = (
-        db.table("app_info")
-        .select("application_code,environment")
-        .limit(1)
-        .execute()
-    )
-    app_info = result.data[0] if result.data else {}
+    try:
+        result = (
+            db.table("app_info")
+            .select("application_code,environment")
+            .limit(1)
+            .execute()
+        )
+        app_info = result.data[0] if result.data else {}
+    except Exception as exc:  # noqa: BLE001
+        app_info = {"application_code": None, "environment": f"supabase_error:{exc}"}
 
     try:
         r = redis_sync.from_url(settings.APP_REDIS_URL, decode_responses=True)

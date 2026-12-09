@@ -17,7 +17,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from supabase import Client
 
-from app.api.dependencies import get_current_user, get_db, get_writer_user
+from app.api.dependencies import get_current_user, get_db, get_writer_user, require_feature
 from app.api.v1.endpoints.bitacora import ACTIVIDAD_QUITADA, registrar_actividad
 from app.application import plan_trabajo_service as plan
 from app.application.ai import actividades_service, planeacion_service
@@ -120,6 +120,7 @@ def generar_propuestas(
     seccion: Seccion,
     _user: dict = Depends(get_writer_user),
     db: Client = Depends(get_db),
+    _feature: None = Depends(require_feature("caso.planeacion_ia")),
 ) -> dict:
     if not claude_client.configurado():
         raise HTTPException(status_code=503, detail="La IA no está configurada (falta APP_ANTHROPIC_API_KEY)")
@@ -277,7 +278,12 @@ def obtener_sugerencias(case_id: str, _user: dict = Depends(get_current_user), d
 
 
 @router.post("/casos/{case_id}/sugerencias-actividades/generar")
-def generar_sugerencias(case_id: str, _user: dict = Depends(get_writer_user), db: Client = Depends(get_db)) -> dict:
+def generar_sugerencias(
+    case_id: str,
+    _user: dict = Depends(get_writer_user),
+    db: Client = Depends(get_db),
+    _feature: None = Depends(require_feature("caso.planeacion_ia")),
+) -> dict:
     _requiere_ia()
     case_id = _existe(db, case_id)
     ctx = _contexto(db, case_id)
@@ -396,7 +402,11 @@ def obtener_guia(
 
 @router.post("/casos/{case_id}/guia/{collaborator_id}/generar")
 def generar_guia(
-    case_id: str, collaborator_id: str, _user: dict = Depends(get_writer_user), db: Client = Depends(get_db)
+    case_id: str,
+    collaborator_id: str,
+    _user: dict = Depends(get_writer_user),
+    db: Client = Depends(get_db),
+    _feature: None = Depends(require_feature("caso.planeacion_ia")),
 ) -> dict:
     _requiere_ia()
     case_id, collaborator_id = _existe(db, case_id), _uuid(collaborator_id)
