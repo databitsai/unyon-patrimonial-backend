@@ -27,6 +27,7 @@ insert into public.app_features (key, label, description, category, sort_order, 
   ('caso.chat_ia', 'Chat con IA', 'Asistente de chat sobre el caso (consume tokens).', 'caso', 20, true),
   ('caso.planeacion_ia', 'Planeación con IA', 'Propuestas y sugerencias de plan de trabajo / entrevistas.', 'caso', 30, true),
   ('caso.analisis_riesgo', 'Análisis de riesgo', 'Pestaña Análisis de Riesgo y lienzo de vínculos.', 'caso', 40, true),
+  ('caso.investigacion', 'Investigacion (fuentes / ERP)', 'Pestana Investigacion: tablero de fuentes, cruces de info, patrones extranos y ERP/SAD simulado.', 'caso', 45, true),
   ('caso.cierre_ia', 'Cierre / causa raíz IA', 'Sugerencias de causa raíz y propuestas de cierre con IA.', 'caso', 50, true),
   ('caso.export_ppt', 'Exportar PPT', 'Exportación del caso a presentación PowerPoint.', 'caso', 60, true)
 on conflict (key) do nothing;

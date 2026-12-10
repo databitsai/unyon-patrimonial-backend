@@ -48,6 +48,15 @@ CATALOGO: list[dict[str, Any]] = [
         "sort_order": 40,
     },
     {
+        "key": "caso.investigacion",
+        "label": "Investigacion (fuentes / ERP)",
+        "description": "Pestana Investigacion: tablero de fuentes, cruces de info, patrones extranos y ERP/SAD simulado.",
+        "category": "caso",
+        "min_plan": "free",
+        "enabled": True,
+        "sort_order": 45,
+    },
+    {
         "key": "caso.cierre_ia",
         "label": "Cierre / causa raíz IA",
         "description": "Sugerencias de causa raíz y propuestas de cierre con IA.",
