@@ -13,13 +13,12 @@ from __future__ import annotations
 import logging
 import re
 import secrets
-from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from supabase import Client, create_client
 
-from app.api.dependencies import get_current_user, get_db
+from app.api.dependencies import get_admin_user, get_db
 from app.config.settings import settings
 
 router = APIRouter(prefix="/usuarios", tags=["usuarios"])
@@ -47,21 +46,6 @@ def _admin_client() -> Client:
             detail="Falta configurar la llave de administrador de Supabase (APP_SUPABASE_SERVICE_ROLE_KEY).",
         )
     return create_client(settings.APP_SUPABASE_URL, settings.APP_SUPABASE_SERVICE_ROLE_KEY)
-
-
-def get_admin_user(user: dict = Depends(get_current_user), db: Client = Depends(get_db)) -> dict:
-    """Solo el rol Administrador (leído del perfil, con respaldo en el JWT)."""
-    perfil: dict[str, Any] = {}
-    try:
-        res = db.table("profiles").select("role_code, role_name").eq("id", user["id"]).limit(1).execute()
-        perfil = (res.data or [{}])[0]
-    except Exception:  # noqa: BLE001
-        pass
-    code = str(perfil.get("role_code") or user.get("role_code") or "").lower()
-    name = str(perfil.get("role_name") or user.get("role_name") or "").lower()
-    if code != "admin" and "admin" not in name:
-        raise HTTPException(status_code=403, detail="Solo un Administrador puede dar de alta usuarios")
-    return user
 
 
 def _enlace(admin: Client, email: str, redirigir_a: str | None) -> str:

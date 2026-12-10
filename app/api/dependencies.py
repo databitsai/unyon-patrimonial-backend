@@ -122,5 +122,34 @@ def get_revisor_user(
     return {**user, "full_name": full_name}
 
 
+def get_admin_user(
+    user: dict = Depends(get_current_user),
+    db: Client = Depends(get_db),
+) -> dict:
+    """Solo el rol Administrador."""
+    code, name, full_name = _perfil(user, db)
+    if code != "admin" and "admin" not in name:
+        raise HTTPException(status_code=403, detail="Solo un Administrador puede hacer este cambio")
+    return {**user, "full_name": full_name}
+
+
+def require_feature(feature_key: str):
+    """Dependencia: bloquea el endpoint si el admin desactivó la feature (no consume IA)."""
+
+    def _check(
+        _user: dict = Depends(get_current_user),
+        db: Client = Depends(get_db),
+    ) -> None:
+        from app.application import features_service
+
+        if not features_service.enabled(db, feature_key):
+            raise HTTPException(
+                status_code=403,
+                detail=f"La función '{feature_key}' está desactivada para esta plataforma",
+            )
+
+    return _check
+
+
 async def get_cache() -> aioredis.Redis:
     return await get_redis_client()

@@ -7,6 +7,7 @@ from app.api.v1.endpoints import (
     cierre,
     dashboard,
     documents,
+    features,
     ia,
     involucrados,
     lienzo,
@@ -28,3 +29,4 @@ router.include_router(analisis_caso.router)
 router.include_router(usuarios.router)
 router.include_router(manuscritos.router)
 router.include_router(bitacora.router)
+router.include_router(features.router)

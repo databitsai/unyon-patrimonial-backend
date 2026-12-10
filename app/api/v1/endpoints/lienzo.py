@@ -14,7 +14,7 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException
 from supabase import Client
 
-from app.api.dependencies import get_current_user, get_db, get_writer_user
+from app.api.dependencies import get_current_user, get_db, get_writer_user, require_feature
 from app.application.ai import lienzo_service
 from app.application.ai.context_builder import ContextoIA, construir
 from app.application import progreso_service
@@ -76,6 +76,7 @@ def generar_lienzo(
     case_id: str,
     _user: dict = Depends(get_current_user),
     db: Client = Depends(get_db),
+    _feature: None = Depends(require_feature("caso.analisis_riesgo")),
 ) -> dict:
     """Genera (y cachea) el lienzo con IA."""
     _requiere_claude()

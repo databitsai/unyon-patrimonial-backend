@@ -4,7 +4,7 @@ import re
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from supabase import Client
 
-from app.api.dependencies import get_current_user, get_db, get_revisor_user, get_writer_user
+from app.api.dependencies import get_current_user, get_db, get_revisor_user, get_writer_user, require_feature
 from app.api.v1.endpoints.bitacora import (
     CASO_CERRADO,
     CASO_CREADO,
@@ -579,6 +579,7 @@ def exportar_pptx(
     case_id: str,
     _user: dict = Depends(get_current_user),
     db: Client = Depends(get_db),
+    _feature: None = Depends(require_feature("caso.export_ppt")),
 ) -> Response:
     """Caso llenado en el "Formato - Investigaciones" (PPTX)."""
     repo = SupabaseCasoRepository(db)

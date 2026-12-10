@@ -12,7 +12,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from supabase import Client
 
-from app.api.dependencies import get_current_user, get_db, get_token, get_writer_user
+from app.api.dependencies import get_current_user, get_db, get_token, get_writer_user, require_feature
 from app.application import plan_trabajo_service
 from app.application.ai import chat_service, overview_service, planeacion_service, sugerencias_service
 from app.application.ai.context_builder import ContextoIA, construir
@@ -208,6 +208,7 @@ def generar_overview(
     entity_id: str,
     _user: dict = Depends(get_current_user),
     db: Client = Depends(get_db),
+    _feature: None = Depends(require_feature("caso.ai_overview")),
 ) -> OverviewDto:
     _requiere_claude()
     ctx = _contexto(db, entidad, entity_id)
@@ -256,6 +257,7 @@ def enviar_chat(
     body: ChatBody,
     user: dict = Depends(get_current_user),
     db: Client = Depends(get_db),
+    _feature: None = Depends(require_feature("caso.chat_ia")),
 ) -> StreamingResponse:
     _requiere_claude()
     ctx = _contexto(db, entidad, entity_id)
@@ -289,6 +291,7 @@ def generar_analisis(
     case_id: str,
     _user: dict = Depends(get_current_user),
     db: Client = Depends(get_db),
+    _feature: None = Depends(require_feature("caso.analisis_riesgo")),
 ) -> dict:
     _requiere_claude()
     ctx = _contexto(db, "casos", case_id)
@@ -304,6 +307,7 @@ def sugerir_cierre(
     case_id: str,
     _user: dict = Depends(get_writer_user),
     db: Client = Depends(get_db),
+    _feature: None = Depends(require_feature("caso.cierre_ia")),
 ) -> dict:
     """Nueva versión de propuestas de conclusiones y planes; no toca el cierre guardado."""
     _requiere_claude()
