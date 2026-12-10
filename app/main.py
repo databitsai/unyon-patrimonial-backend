@@ -53,7 +53,8 @@ app.add_middleware(
         "http://127.0.0.1:3000",
         *settings.cors_origins,
     ],
-    allow_origin_regex=settings.APP_CORS_ORIGIN_REGEX or None,
+    # Previews de Vercel (*.vercel.app) + regex opcional de env.
+    allow_origin_regex=settings.APP_CORS_ORIGIN_REGEX or r"https://.*\.vercel\.app$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
