@@ -91,6 +91,7 @@ jobs:
             APP_ENV=development
             APP_NAME=${{ vars.APP_NAME || 'Plataforma de Investigaciones' }}
             APP_CORS_ORIGINS=${{ vars.APP_CORS_ORIGINS }}
+            APP_CORS_ORIGIN_REGEX=${{ vars.APP_CORS_ORIGIN_REGEX || 'https://.*\\.vercel\\.app$' }}
             APP_GCP_PROJECT_ID=${{ env.PROJECT_ID }}
             APP_GCS_BUCKET_CASES_FILES=${{ env.GCS_BUCKET }}
             APP_GCS_SIGNER_SERVICE_ACCOUNT=${{ env.RUNTIME_SA }}
