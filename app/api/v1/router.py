@@ -8,6 +8,7 @@ from app.api.v1.endpoints import (
     dashboard,
     documents,
     features,
+    fraude,
     ia,
     involucrados,
     lienzo,
@@ -30,3 +31,4 @@ router.include_router(usuarios.router)
 router.include_router(manuscritos.router)
 router.include_router(bitacora.router)
 router.include_router(features.router)
+router.include_router(fraude.router)

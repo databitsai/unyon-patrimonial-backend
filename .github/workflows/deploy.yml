@@ -102,6 +102,7 @@ jobs:
             APP_CORE_UNYON_APP_KEY=patrimonial
             APP_CORE_UNYON_PROMPTS_ENABLED=${{ vars.APP_CORE_UNYON_API_URL != '' }}
             APP_CORE_UNYON_RAG_ENABLED=false
+            APP_FRAUDE_CORE_UNYON_APP_KEY=predicciones_fraude
           flags: >-
             --service-account=${{ env.RUNTIME_SA }}
             --allow-unauthenticated

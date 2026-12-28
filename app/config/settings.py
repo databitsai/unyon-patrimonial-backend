@@ -85,6 +85,14 @@ class Settings(BaseSettings):
     APP_CORE_UNYON_RAG_ENABLED: bool = False
     APP_CORE_UNYON_RAG_PURPOSE: str = "documentos"
 
+    # Predicciones de fraude: app propia en CORE-UNYON (como SIGMA y Home Health). Usa la misma URL
+    # de CORE-UNYON con su propia llave, porque cada llave solo da acceso a su app.
+    APP_FRAUDE_CORE_UNYON_APP_KEY: str = "predicciones_fraude"
+    APP_FRAUDE_CORE_UNYON_API_KEY: str = ""
+    APP_FRAUDE_MAX_DOCUMENTOS: int = 30
+    # Caracteres del texto de cada documento que lee la IA (el resto se corta y se avisa).
+    APP_FRAUDE_MAX_CARACTERES_DOC: int = 60000
+
     @property
     def cors_origins(self) -> list[str]:
         return [o.strip() for o in self.APP_CORS_ORIGINS.split(",") if o.strip()]

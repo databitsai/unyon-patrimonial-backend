@@ -74,6 +74,15 @@ CATALOGO: list[dict[str, Any]] = [
         "enabled": True,
         "sort_order": 60,
     },
+    {
+        "key": "app.predicciones_fraude",
+        "label": "Predicciones de fraude",
+        "description": "Sección para cargar documentos (cargas, liquidaciones, devoluciones, siniestros, GPS, asistencia…) y obtener una predicción de riesgo de fraude por faltantes con IA.",
+        "category": "app",
+        "min_plan": "free",
+        "enabled": True,
+        "sort_order": 10,
+    },
 ]
 
 _KEYS = {f["key"] for f in CATALOGO}
